@@ -291,6 +291,15 @@ const PRESETS: Record<string, string[]> = {
   ],
 };
 
+const PRESET_POSITIONS: Partial<Record<string, number[]>> = {
+  Flamme: [0, 0.433, 0.535, 0.697, 0.899],
+  Comet: [0, 0.432, 0.519, 0.632, 0.899],
+  'Cobalt Line': [0, 0.623, 0.762, 0.828, 1.0],
+  Embers: [0, 0.293, 0.447, 1.0],
+  'Electric Blue': [0, 0.568, 0.702, 0.828, 1.0],
+  'Mint / Rose': [0, 0.125, 0.498, 0.579, 1.0],
+};
+
 const DIRECTIONS: { id: Orient; label: string; icon: React.ReactNode }[] = [
   { id: 'v', label: 'Vert', icon: <ArrowDown size={12} /> },
   { id: 'h', label: 'Horiz', icon: <ArrowRight size={12} /> },
@@ -338,20 +347,6 @@ function lerpHex(h1: string, h2: string, t: number) {
   const [r1, g1, b1] = hexRgb(h1);
   const [r2, g2, b2] = hexRgb(h2);
   return rgbHex(r1 + (r2 - r1) * t, g1 + (g2 - g1) * t, b1 + (b2 - b1) * t);
-}
-
-function hslToHex(h: number, s: number, l: number) {
-  h = ((h % 360) + 360) % 360;
-  s /= 100;
-  l /= 100;
-  const a = s * Math.min(l, 1 - l);
-  const f = (n: number) => {
-    const k = (n + h / 30) % 12;
-    return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-  };
-  return `#${[f(0), f(8), f(4)]
-    .map((v) => Math.round(v * 255).toString(16).padStart(2, '0'))
-    .join('')}`;
 }
 
 function gradCss(hexes: string[]) {
@@ -410,8 +405,8 @@ export default function App() {
   }, []);
 
   const [stops, setStops] = useState<Stop[]>(stopsInitial);
-  const [noiseA, setNoiseA] = useState(28);
-  const [blurA, setBlurA] = useState(40);
+  const [noiseA, setNoiseA] = useState(0);
+  const [blurA, setBlurA] = useState(0);
   const [orient, setOrient] = useState<Orient>('v');
   const [activePreset, setActivePreset] = useState<string>('Greydient');
   const [initialStops, setInitialStops] = useState<Stop[]>(stopsInitial);
@@ -663,9 +658,10 @@ export default function App() {
   function loadPreset(name: string) {
     setActivePreset(name);
     const hexes = PRESETS[name];
+    const positions = PRESET_POSITIONS[name];
     const nextStops: Stop[] = hexes.map((hex, i, a) => ({
       hex,
-      pos: i / (a.length - 1),
+      pos: positions ? (positions[i] ?? i / (a.length - 1)) : i / (a.length - 1),
       name: rndJP().en,
     }));
     setStops(nextStops);
@@ -677,8 +673,8 @@ export default function App() {
   }
 
   function resetSettings() {
-    setNoiseA(28);
-    setBlurA(40);
+    setNoiseA(0);
+    setBlurA(0);
     setOrient('v');
     if (initialStops.length) setStops(initialStops.map((s) => ({ ...s })));
   }
@@ -686,76 +682,107 @@ export default function App() {
   function randomize() {
     setActivePreset('');
     const r = () => Math.random();
-    const strategy = Math.floor(r() * 7);
-    const n = 2 + Math.floor(r() * 7);
-    let anchors: string[] = [];
 
-    if (strategy === 0) {
-      const h = r() * 360;
-      const s = 8 + r() * 22;
-      anchors = Array.from({ length: n }, (_, i) =>
-        hslToHex(h, s * (1 - (i / (n - 1)) * 0.8), 5 + (i / (n - 1)) * 85),
-      );
-    } else if (strategy === 1) {
-      const h1 = r() * 360;
-      const h2 = h1 + 20 + r() * 25;
-      const s = 12 + r() * 25;
-      anchors = Array.from({ length: n }, (_, i) => {
-        const t = i / (n - 1);
-        return hslToHex(h1 + (h2 - h1) * t, s * (1 - t * 0.75), 5 + t * 84);
-      });
-    } else if (strategy === 2) {
-      const h = r() * 360;
-      const s = 30 + r() * 25;
-      anchors = Array.from({ length: n }, (_, i) => {
-        const t = i / (n - 1);
-        return hslToHex(h, i === Math.floor(n / 2) ? s : s * 0.15, 5 + t * 84);
-      });
-    } else if (strategy === 3) {
-      const h1 = r() * 360;
-      const h2 = h1 + 160 + r() * 40;
-      const s = 20 + r() * 25;
-      anchors = Array.from({ length: n }, (_, i) => {
-        const t = i / (n - 1);
-        return hslToHex(
-          t < 0.5 ? h1 : h2,
-          s * (0.4 + t * 0.6) * (1 - Math.abs(t - 0.5)),
-          5 + t * 84,
-        );
-      });
-    } else if (strategy === 4) {
-      const h = 15 + r() * 35;
-      const s = 10 + r() * 20;
-      anchors = Array.from({ length: n }, (_, i) => {
-        const t = i / (n - 1);
-        return hslToHex(h, s * (1 - t * 0.7), 5 + t * 84);
-      });
-    } else if (strategy === 5) {
-      const h = 185 + r() * 55;
-      const s = 8 + r() * 20;
-      anchors = Array.from({ length: n }, (_, i) => {
-        const t = i / (n - 1);
-        return hslToHex(h, s * (1 - t * 0.6), 5 + t * 84);
-      });
+    // Reference-style color pools
+    const DARKS = [
+      '#000000', '#080010', '#100008', '#000818', '#0d0400',
+      '#160016', '#001010', '#04000a', '#1a0010', '#000a18',
+      '#0c0808', '#080c18',
+    ];
+    const MID_DARKS = [
+      '#690017', '#400A0C', '#1a1a2e', '#002828', '#200040',
+      '#480010', '#003050', '#2a0040', '#580060', '#3E0310',
+      '#101828', '#300010',
+    ];
+    const PASTELS = [
+      '#FFCEEF', '#E5D8F6', '#CCC9FF', '#FFB9BB', '#CEFDC2',
+      '#FCF4F5', '#D8F0FF', '#F0F4F8', '#FFF0D8', '#E0D8F0',
+      '#B7F9AB', '#F4F0FC',
+    ];
+    const ACCENTS = [
+      '#FF5000', '#006FFF', '#FF310C', '#378EFF', '#8356EE',
+      '#00A898', '#FF0060', '#FFB300', '#B7F9AB', '#00D4FF',
+      '#FF3370', '#7B2FBE', '#FF6B00', '#0040FF',
+    ];
+
+    const pick = <T,>(arr: T[]): T => arr[Math.floor(r() * arr.length)];
+    const clamp = (v: number) => Math.min(1, Math.max(0, v));
+
+    const type = Math.floor(r() * 4);
+    let nextStops: Stop[] = [];
+
+    if (type === 0) {
+      // Pastel top → transition → narrow ACCENT → mid-dark → near-black
+      const pastel = pick(PASTELS);
+      const accent = pick(ACCENTS);
+      const midDark = pick(MID_DARKS);
+      const dark = pick(DARKS);
+      const aPos = 0.38 + r() * 0.2;
+      const aWidth = 0.07 + r() * 0.10;
+      nextStops = [
+        { hex: pastel,                     pos: 0,                            name: rndJP().en },
+        { hex: lerpHex(pastel, accent, 0.25), pos: clamp(aPos - 0.09),        name: rndJP().en },
+        { hex: accent,                     pos: clamp(aPos),                  name: rndJP().en },
+        { hex: accent,                     pos: clamp(aPos + aWidth),         name: rndJP().en },
+        { hex: midDark,                    pos: clamp(aPos + aWidth + 0.14),  name: rndJP().en },
+        { hex: dark,                       pos: 0.90,                         name: rndJP().en },
+      ];
+    } else if (type === 1) {
+      // Mirror: muted → bridge → ACCENT → bridge → muted (lens shape)
+      const muted = r() < 0.5 ? pick(PASTELS) : pick(MID_DARKS);
+      const accent = pick(ACCENTS);
+      const aPos = 0.35 + r() * 0.25;
+      const half = 0.05 + r() * 0.08;
+      const bridge = lerpHex(muted, accent, 0.35);
+      nextStops = [
+        { hex: muted,   pos: 0,                         name: rndJP().en },
+        { hex: bridge,  pos: clamp(aPos - half - 0.12), name: rndJP().en },
+        { hex: accent,  pos: clamp(aPos - half),        name: rndJP().en },
+        { hex: accent,  pos: clamp(aPos + half),        name: rndJP().en },
+        { hex: bridge,  pos: clamp(aPos + half + 0.12), name: rndJP().en },
+        { hex: muted,   pos: 1,                         name: rndJP().en },
+      ];
+    } else if (type === 2) {
+      // Saturated1 → deep dark → narrow ACCENT (repeated) → light pastel
+      const sat1 = pick(ACCENTS);
+      const dark = pick(MID_DARKS);
+      const accent = pick(ACCENTS.filter(c => c !== sat1));
+      const light = pick(PASTELS);
+      const darkPos = 0.45 + r() * 0.18;
+      const aStart = clamp(darkPos + 0.10 + r() * 0.08);
+      const aEnd = clamp(aStart + 0.06 + r() * 0.08);
+      nextStops = [
+        { hex: sat1,   pos: 0,                       name: rndJP().en },
+        { hex: dark,   pos: darkPos,                  name: rndJP().en },
+        { hex: accent, pos: aStart,                   name: rndJP().en },
+        { hex: accent, pos: aEnd,                     name: rndJP().en },
+        { hex: light,  pos: clamp(aEnd + 0.10),       name: rndJP().en },
+      ];
     } else {
-      const h = r() * 360;
-      const s = 25 + r() * 20;
-      anchors = Array.from({ length: n }, (_, i) => {
-        const t = i / (n - 1);
-        return hslToHex(h, s * Math.sin(t * Math.PI) * 0.9 + 4, 4 + t * 88);
-      });
+      // Dark bookends → long ACCENT band → second ACCENT → dark
+      const dark = pick(DARKS);
+      const accent1 = pick(ACCENTS);
+      const accent2 = pick(PASTELS.concat(ACCENTS.filter(c => c !== accent1)));
+      const midDark = pick(MID_DARKS);
+      const b1s = 0.08 + r() * 0.06;
+      const b1e = b1s + 0.28 + r() * 0.15;
+      const b2e = clamp(b1e + 0.07 + r() * 0.09);
+      nextStops = [
+        { hex: dark,    pos: 0,                    name: rndJP().en },
+        { hex: accent1, pos: b1s,                  name: rndJP().en },
+        { hex: accent1, pos: b1e,                  name: rndJP().en },
+        { hex: accent2, pos: b2e,                  name: rndJP().en },
+        { hex: midDark, pos: clamp(b2e + 0.09),    name: rndJP().en },
+        { hex: dark,    pos: 1,                    name: rndJP().en },
+      ];
     }
 
-    const nextStops: Stop[] = anchors.map((hex, i) => ({
-      hex,
-      pos: i / (anchors.length - 1),
-      name: rndJP().en,
-    }));
     setStops(nextStops);
     setInitialStops(nextStops.map((s) => ({ ...s })));
 
-    const ids = DIRECTIONS.map((d) => d.id);
-    setOrient(ids[Math.floor(Math.random() * ids.length)]);
+    // Prefer linear directions for reference style
+    const linearDirs: Orient[] = ['v', 'h', 'd1', 'd2', 'rev'];
+    setOrient(linearDirs[Math.floor(r() * linearDirs.length)]);
   }
 
   // Initialize with preset on mount
