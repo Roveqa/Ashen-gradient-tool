@@ -48,6 +48,16 @@ const JP = [
 ];
 
 const PRESETS: Record<string, string[]> = {
+  'Void / Violet': [
+    '#f8f4fc',
+    '#ddb8ec',
+    '#c070d8',
+    '#9030c0',
+    '#600090',
+    '#200040',
+    '#080010',
+    '#000000',
+  ],
   Ink: ['#000B00', '#0d1b2e', '#1a3a5c', '#8ab4c8', '#d8e8f0'],
   Greydient: ['#000B00', '#1a1a2e', '#8B0000', '#c8b8a8', '#FBFAF5'],
   Aurora: [
@@ -88,16 +98,6 @@ const PRESETS: Record<string, string[]> = {
     '#c87848',
     '#ddb888',
     '#f5ece0',
-  ],
-  'Void / Violet': [
-    '#000000',
-    '#080010',
-    '#200040',
-    '#600090',
-    '#9030c0',
-    '#c070d8',
-    '#ddb8ec',
-    '#f8f4fc',
   ],
   'Ink / Crimson': [
     '#000000',
@@ -396,7 +396,7 @@ function makeGradient(
 
 export default function App() {
   const stopsInitial = useMemo<Stop[]>(() => {
-    const hexes = PRESETS.Ink;
+    const hexes = PRESETS['Void / Violet'];
     return hexes.map((hex, i, a) => ({
       hex,
       pos: i / (a.length - 1),
@@ -408,7 +408,7 @@ export default function App() {
   const [noiseA, setNoiseA] = useState(0);
   const [blurA, setBlurA] = useState(0);
   const [orient, setOrient] = useState<Orient>('v');
-  const [activePreset, setActivePreset] = useState<string>('Ink');
+  const [activePreset, setActivePreset] = useState<string>('Void / Violet');
   const [initialStops, setInitialStops] = useState<Stop[]>(stopsInitial);
 
   const [expFmt, setExpFmt] = useState<'png' | 'jpg'>('png');
@@ -845,7 +845,7 @@ export default function App() {
   }, []);
 
   const triggerLabel = activePreset ? activePreset : 'Custom';
-  const triggerDotBg = gradCss(PRESETS[activePreset || 'Ink']);
+  const triggerDotBg = gradCss(PRESETS[activePreset || 'Void / Violet']);
 
   const sortedStops = useMemo(() => {
     return stops
