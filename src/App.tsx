@@ -48,6 +48,18 @@ const JP = [
 ];
 
 const PRESETS: Record<string, string[]> = {
+  Tetsu: [
+    '#040408',
+    '#080c18',
+    '#101828',
+    '#203048',
+    '#405878',
+    '#6880a0',
+    '#90a8c0',
+    '#b8c8d8',
+    '#d8e4ec',
+    '#f0f4f8',
+  ],
   'Void / Violet': [
     '#f8f4fc',
     '#ddb8ec',
@@ -253,18 +265,6 @@ const PRESETS: Record<string, string[]> = {
     '#c8c890',
     '#e0dcc0',
   ],
-  Tetsu: [
-    '#040408',
-    '#080c18',
-    '#101828',
-    '#203048',
-    '#405878',
-    '#6880a0',
-    '#90a8c0',
-    '#b8c8d8',
-    '#d8e4ec',
-    '#f0f4f8',
-  ],
   Kama: [
     '#0c0804',
     '#201408',
@@ -396,7 +396,7 @@ function makeGradient(
 
 export default function App() {
   const stopsInitial = useMemo<Stop[]>(() => {
-    const hexes = PRESETS['Void / Violet'];
+    const hexes = PRESETS.Tetsu;
     return hexes.map((hex, i, a) => ({
       hex,
       pos: i / (a.length - 1),
@@ -408,7 +408,7 @@ export default function App() {
   const [noiseA, setNoiseA] = useState(0);
   const [blurA, setBlurA] = useState(0);
   const [orient, setOrient] = useState<Orient>('v');
-  const [activePreset, setActivePreset] = useState<string>('Void / Violet');
+  const [activePreset, setActivePreset] = useState<string>('Tetsu');
   const [initialStops, setInitialStops] = useState<Stop[]>(stopsInitial);
 
   const [expFmt, setExpFmt] = useState<'png' | 'jpg'>('png');
@@ -845,7 +845,7 @@ export default function App() {
   }, []);
 
   const triggerLabel = activePreset ? activePreset : 'Custom';
-  const triggerDotBg = gradCss(PRESETS[activePreset || 'Void / Violet']);
+  const triggerDotBg = gradCss(PRESETS[activePreset || 'Tetsu']);
 
   const sortedStops = useMemo(() => {
     return stops
