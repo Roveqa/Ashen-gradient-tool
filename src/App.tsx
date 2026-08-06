@@ -783,6 +783,9 @@ export default function App() {
     // Prefer linear directions for reference style
     const linearDirs: Orient[] = ['v', 'h', 'd1', 'd2', 'rev'];
     setOrient(linearDirs[Math.floor(r() * linearDirs.length)]);
+
+    setNoiseA(Math.round(r() * 40));
+    setBlurA(Math.round(r() * 120));
   }
 
   // Initialize with preset on mount
